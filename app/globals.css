@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --surface-raised: #ffffff;
+  --foreground: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --primary-soft-border: #bfdbfe;
+  --primary-foreground: #ffffff;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --success: #2563eb;
+  --success-soft: #eff6ff;
+  --warning: #b45309;
+  --focus: #60a5fa;
+  --shadow: 0 12px 30px rgb(15 23 42 / 0.08);
+  --shadow-soft: 0 6px 18px rgb(15 23 42 / 0.06);
+  --kitchen-surface: #eff6ff;
+  --kitchen-border: #bfdbfe;
+  --bathroom-surface: #ecfeff;
+  --bathroom-border: #a5f3fc;
+  --rest-surface: #f5f3ff;
+  --rest-border: #c4b5fd;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0f172a;
+  --surface: #172033;
+  --surface-muted: #1e293b;
+  --surface-raised: #1b2638;
+  --foreground: #f8fafc;
+  --muted: #cbd5e1;
+  --border: #334155;
+  --border-strong: #475569;
+  --primary: #60a5fa;
+  --primary-hover: #93c5fd;
+  --primary-soft: #1e3a5f;
+  --primary-soft-border: #2563eb;
+  --primary-foreground: #08111f;
+  --danger: #fca5a5;
+  --danger-soft: #3f1d24;
+  --success: #93c5fd;
+  --success-soft: #172e4a;
+  --warning: #fbbf24;
+  --focus: #93c5fd;
+  --shadow: 0 16px 36px rgb(0 0 0 / 0.28);
+  --shadow-soft: 0 8px 22px rgb(0 0 0 / 0.2);
+  --kitchen-surface: #152a47;
+  --kitchen-border: #2563eb;
+  --bathroom-surface: #14333d;
+  --bathroom-border: #0891b2;
+  --rest-surface: #2e2148;
+  --rest-border: #8b5cf6;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+select,
+input {
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+
+.app-shell {
+  background: radial-gradient(circle at top left, color-mix(in srgb, var(--primary) 8%, transparent), transparent 34%),
+    var(--background);
+}
+
+.text-muted {
+  color: var(--muted);
+}
+
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.control {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  color: var(--foreground);
+}
+
+.control:hover {
+  border-color: var(--primary);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--foreground);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.nav-shell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+}
+
+.nav-button {
+  color: var(--muted);
+}
+
+.nav-button-active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.message-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.message-success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.chore-kitchen {
+  background: var(--kitchen-surface);
+  border-color: var(--kitchen-border);
+}
+
+.chore-bathroom {
+  background: var(--bathroom-surface);
+  border-color: var(--bathroom-border);
+}
+
+.chore-rest {
+  background: var(--rest-surface);
+  border-color: var(--rest-border);
+}
+
+.progress-track {
+  background: var(--surface-muted);
+}
+
+.progress-fill {
+  background: var(--primary);
+}

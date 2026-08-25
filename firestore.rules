@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // MVP-only rules: Clean Schej intentionally has no auth yet.
+    // Tighten before sharing beyond trusted roommates.
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

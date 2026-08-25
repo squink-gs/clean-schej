@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "clean-schej",
+      "rules": "firestore.rules"
+    }
+  ]
+}
