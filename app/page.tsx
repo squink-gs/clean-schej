@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Clipboard, Home, Moon, Settings, Sun, Users } from "lucide-react";
+import { BookOpen, CalendarDays, Clipboard, Home, Moon, Settings, Sun, User, Users } from "lucide-react";
 import { CHECKLISTS } from "@/lib/checklists";
 import { addWeeks, formatRange, startOfWeekMonday, toDateKey, weekId } from "@/lib/date";
 import {
@@ -24,7 +24,8 @@ import { clearLocalIdentity, getLocalIdentity, setLocalIdentity } from "@/lib/lo
 import { activeRoommates, calculatedAssignments, mergeWeeklyRecord, validateAssignments } from "@/lib/rotation";
 import { Apartment, AssignmentMap, Chore, Roommate, WeeklyAssignment } from "@/types/domain";
 
-type View = "week" | "roommates" | "apartment" | "checklist";
+type View = "home" | "week" | "roommates" | "apartment" | "checklist" | "kitchenInstructions" | "bathroomInstructions";
+type InstructionStep = { text: string; details?: string[] };
 
 const CHORE_LABEL: Record<Chore, string> = { kitchen: "🍽️ Kitchen", bathroom: "🚽 Bathroom", rest: "😴 Rest" };
 const CHORE_BUTTON_LABEL: Record<Exclude<Chore, "rest">, string> = { kitchen: "Kitchen", bathroom: "Bathroom" };
@@ -35,6 +36,73 @@ const CHORE_STYLE: Record<Chore, string> = {
   rest: "chore-rest",
 };
 
+const KITCHEN_INSTRUCTIONS: InstructionStep[] = [
+  { text: "Clean the kitchen counter with a clean black fiber towel." },
+  { text: "Wash the dish tray. Use hot water." },
+  {
+    text: "Give the sink a thorough rinse.",
+    details: [
+      "Wash the soap holder too. It accumulates dirty sponge water that is prone to growing bacteria.",
+    ],
+  },
+  { text: "Clean the inside of the microwave." },
+  {
+    text: "Clean the stove.",
+    details: [
+      "Take the burner grids off the stove.",
+      "Use the sponge under the sink, not the dish sponge, and use dish soap to clean the top of the stove.",
+      "Dry the soapy residue with paper towels until clean.",
+    ],
+  },
+    {
+    text: "Clean the table top.",
+  },
+  {
+    text: "Sweep and mop the floor.",
+    details: [
+      "Put the chairs up on the table.",
+      "Move the trash and recycling bins to the entrance hallway so the floor can be cleaned thoroughly.",
+      "Before mopping, make sure the mop head is clean.",
+    ],
+  },
+  { text: "Replace all of the towels in the kitchen for clean ones." },
+  { text: "Take out the trash and the recycling downstairs." },
+];
+
+const BATHROOM_INSTRUCTIONS: InstructionStep[] = [
+  {
+    text: "Clean the toilet.",
+    details: [
+      "Put Ajax and toilet cleaning solution inside the toilet bowl and let it sit for about 5 minutes.",
+      "Spray the rest of the toilet with Lysol or another disinfecting solution, then clean it off using paper towels.",
+      "Scrub the inside of the toilet bowl thoroughly using the toilet brush.",
+    ],
+  },
+  {
+    text: "Clean the sink.",
+    details: [
+      "Use the sponge under the bathroom sink and Ajax to give the sink a rinse.",
+      "Use a clean black fiber towel to dry the soapy residue and rinse the towel as needed to clean the surface.",
+    ],
+  },
+  {
+    text: "Sweep and mop the floor.",
+    details: [
+      "Move the trash can, toilet plunger, toilet brush, and bath rug out of the way before sweeping and mopping.",
+    ],
+  },
+    {text: "Clean the bath rug using the vaccum."},
+  { text: "Take out the trash." },
+];
+
+const SHOWER_BATHTUB_INSTRUCTIONS = [
+  "Remove shower and corner shelves as well as any other products/items that might be in the way.",
+  "Spray walls and bathtub with hot water.",
+  "Sprinkle Ajax powder and hydrogen peroxide and let it sit for a couple of minutes to soften the grime.",
+  "Scrub thoroughly using a sponge and brush to eliminate build up.",
+  "Rinse with hot water until clean.",
+];
+
 type Theme = "light" | "dark";
 
 export default function App() {
@@ -43,7 +111,7 @@ export default function App() {
   const [roommates, setRoommates] = useState<Roommate[]>([]);
   const [weekly, setWeekly] = useState<WeeklyAssignment | null>(null);
   const [weekStart, setWeekStart] = useState(() => weekId(new Date()));
-  const [view, setView] = useState<View>("week");
+  const [view, setView] = useState<View>("home");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -113,14 +181,15 @@ export default function App() {
 
   return (
     <Shell>
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <header className="app-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-muted text-sm">Clean Schej</p>
-          <h1 className="text-2xl font-semibold">{apartment.name}</h1>
+          <p className="app-brand text-muted">Clean Schej</p>
+          <h1 className="app-title font-semibold">{apartment.name}</h1>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
-          <nav className="nav-shell grid flex-1 grid-cols-3 gap-1 rounded-2xl p-1 sm:gap-2">
-            <NavButton active={view === "week"} onClick={() => setView("week")} icon={<Home size={18} />} label="Week" />
+          <nav className="nav-shell grid flex-1 grid-cols-4 gap-1 rounded-2xl p-1 sm:gap-2">
+            <NavButton active={view === "home"} onClick={() => setView("home")} icon={<Home size={18} />} label="Home" />
+            <NavButton active={view === "week"} onClick={() => setView("week")} icon={<CalendarDays size={18} />} label="Week" />
             <NavButton active={view === "roommates"} onClick={() => setView("roommates")} icon={<Users size={18} />} label="Roommates" />
             <NavButton active={view === "apartment"} onClick={() => setView("apartment")} icon={<Settings size={18} />} label="Apartment" />
           </nav>
@@ -129,12 +198,35 @@ export default function App() {
       </header>
       {error && <Message tone="error">{error}</Message>}
       {success && <Message tone="success">{success}</Message>}
+      {view === "home" && (
+        <HomeScreen
+          onKitchenInstructions={() => setView("kitchenInstructions")}
+          onBathroomInstructions={() => setView("bathroomInstructions")}
+          onWeeklyView={() => setView("week")}
+        />
+      )}
+      {view === "kitchenInstructions" && (
+        <InstructionScroll title="Cleaning the Kitchen" timeEstimate="40 minutes" steps={KITCHEN_INSTRUCTIONS} onBack={() => setView("home")} />
+      )}
+      {view === "bathroomInstructions" && (
+        <InstructionScroll
+          title="Cleaning the Restroom"
+          steps={BATHROOM_INSTRUCTIONS}
+          extraInstructions={{
+            note: "💡 If the shower, bathtub, or both are dirty please give it a wash. This should happen about once a month.",
+            summary: "Shower and bathtub instructions",
+            steps: SHOWER_BATHTUB_INSTRUCTIONS,
+          }}
+          onBack={() => setView("home")}
+        />
+      )}
       {view === "week" && (
         <WeeklyView
           apartment={apartment}
           roommates={active}
           weekly={weekly}
           weekStart={weekStart}
+          meId={me.id}
           minWeek={toDateKey(startOfWeekMonday(new Date(apartment.createdAt)))}
           isAdmin={isAdmin}
           onWeekChange={setWeekStart}
@@ -150,6 +242,7 @@ export default function App() {
       {view === "checklist" && weekly && checklistTarget && (
         <ChecklistView
           apartmentId={apartment.id}
+          meId={me.id}
           weekly={weekly}
           target={checklistTarget}
           onBack={() => setView("week")}
@@ -187,6 +280,87 @@ export default function App() {
         </Panel>
       )}
     </Shell>
+  );
+}
+
+function HomeScreen(props: {
+  onKitchenInstructions: () => void;
+  onBathroomInstructions: () => void;
+  onWeeklyView: () => void;
+}) {
+  return (
+    <section className="home-screen space-y-4">
+      <div className="grid gap-3 md:grid-cols-3">
+        <button className="home-action chore-kitchen" onClick={props.onKitchenInstructions}>
+          <BookOpen size={24} />
+          <span>Instructions for the Kitchen</span>
+        </button>
+        <button className="home-action chore-bathroom" onClick={props.onBathroomInstructions}>
+          <BookOpen size={24} />
+          <span>Instructions for the Restroom</span>
+        </button>
+        <button className="home-action control" onClick={props.onWeeklyView}>
+          <CalendarDays size={24} />
+          <span>Weekly View</span>
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function InstructionScroll(props: {
+  title: string;
+  timeEstimate?: string;
+  steps: InstructionStep[];
+  extraInstructions?: {
+    note: string;
+    summary: string;
+    steps: string[];
+  };
+  onBack: () => void;
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="scroll-panel">
+        <div className="scroll-edge scroll-edge-top" />
+        <div className="scroll-content">
+          <p className="scroll-kicker">Clean Schej</p>
+          <h2>{props.title}</h2>
+          {props.timeEstimate && <p className="scroll-estimate">Time Estimate: {props.timeEstimate}</p>}
+          <ol>
+            {props.steps.map((step) => (
+              <li key={step.text}>
+                <span>{step.text}</span>
+                {step.details && (
+                  <ul>
+                    {step.details.map((detail) => (
+                      <li key={detail}>{detail}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+          {props.extraInstructions && (
+            <div className="scroll-callout">
+              <p>{props.extraInstructions.note}</p>
+              <details>
+                <summary>{props.extraInstructions.summary}</summary>
+                <ol>
+                  {props.extraInstructions.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </details>
+            </div>
+          )}
+        </div>
+        <div className="scroll-edge scroll-edge-bottom" />
+      </div>
+      <button className="btn-secondary w-full rounded-xl px-4 py-3 text-sm font-medium" onClick={props.onBack}>
+        Back Home
+      </button>
+    </section>
   );
 }
 
@@ -256,6 +430,7 @@ function WeeklyView(props: {
   roommates: Roommate[];
   weekly: WeeklyAssignment | null;
   weekStart: string;
+  meId: string;
   minWeek: string;
   isAdmin: boolean;
   onWeekChange: (week: string) => void;
@@ -291,6 +466,9 @@ function WeeklyView(props: {
   if (props.roommates.length < 3) {
     return (
       <Panel title={`${props.roommates.length} of 3 roommates joined`}>
+        <p className="text-muted mb-4 text-sm">
+          Weekly view will be accessible once all 3 roommates have joined the apartment.
+        </p>
         <MemberSlots roommates={props.roommates} />
         <CopyCode code={props.apartment.inviteCode} />
       </Panel>
@@ -337,6 +515,8 @@ function WeeklyView(props: {
     const choreB = props.weekly?.assignments[b.id]?.chore ?? "rest";
     return CHORE_ORDER[choreA] - CHORE_ORDER[choreB];
   });
+  const myAssignment = props.weekly.assignments[props.meId];
+  const myChecklistChore = myAssignment?.chore === "kitchen" || myAssignment?.chore === "bathroom" ? myAssignment.chore : null;
   return (
     <section className="space-y-4">
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
@@ -362,12 +542,11 @@ function WeeklyView(props: {
             <article key={roommate.id} className={`rounded-2xl border p-4 shadow-sm ${CHORE_STYLE[chore]}`}>
               <h3 className="text-2xl font-semibold">{roommate.displayName}</h3>
               <p className="mt-2 text-xl font-semibold">{CHORE_LABEL[chore]}</p>
+              <p className="text-muted mt-4 flex items-center gap-2 text-lg">
+                <User size={20} />
+                Assigned to {roommate.displayName}
+              </p>
               {assignment?.completed && <p className="mt-3 rounded-full px-3 py-1 text-sm font-medium message-success">Completed</p>}
-              {!assignment?.completed && chore !== "rest" && (
-                <button className="btn-secondary mt-4 w-full rounded-xl px-4 py-3 text-sm font-medium" onClick={() => props.onOpenChecklist(roommate.id, chore)}>
-                  Clean {CHORE_BUTTON_LABEL[chore]}
-                </button>
-              )}
               {chore === "rest" && <p className="text-muted mt-4 text-sm">Enjoy your week off.</p>}
             </article>
           );
@@ -376,12 +555,21 @@ function WeeklyView(props: {
       <button className="btn-secondary w-full rounded-xl px-4 py-3 text-sm font-medium" onClick={() => setEditing(true)}>
         Swap / Edit Assignments
       </button>
+      {myChecklistChore && !myAssignment.completed && (
+        <button
+          className="btn-secondary w-full rounded-xl px-4 py-3 text-sm font-medium"
+          onClick={() => props.onOpenChecklist(props.meId, myChecklistChore)}
+        >
+          Clean {CHORE_BUTTON_LABEL[myChecklistChore]}
+        </button>
+      )}
     </section>
   );
 }
 
 function ChecklistView(props: {
   apartmentId: string;
+  meId: string;
   weekly: WeeklyAssignment;
   target: { roommateId: string; chore: "kitchen" | "bathroom" };
   onBack: () => void;
@@ -391,22 +579,36 @@ function ChecklistView(props: {
   const list = CHECKLISTS[props.target.chore];
   const [checked, setChecked] = useState<string[]>([]);
   const complete = checked.length === list.items.length;
+  const canAccess =
+    props.meId === props.target.roommateId &&
+    props.weekly.assignments[props.target.roommateId]?.chore === props.target.chore;
 
   useEffect(() => {
-    getChecklistProgress(props.apartmentId, props.weekly.weekStart, props.target.roommateId, props.target.chore)
+    if (!canAccess) {
+      props.setError("Only the roommate assigned to this chore can access its checklist.");
+      props.onBack();
+      return;
+    }
+    getChecklistProgress(props.apartmentId, props.meId, props.weekly, props.weekly.weekStart, props.target.roommateId, props.target.chore)
       .then((progress) => setChecked(progress?.checkedItems ?? []))
       .catch(() => props.setError("Could not load checklist progress."));
-  }, [props.apartmentId, props.weekly.weekStart, props.target.roommateId, props.target.chore]);
+  }, [canAccess, props.apartmentId, props.weekly, props.meId, props.onBack, props.setError, props.target.roommateId, props.target.chore]);
 
   async function toggle(itemId: string) {
     const next = checked.includes(itemId) ? checked.filter((id) => id !== itemId) : [...checked, itemId];
     setChecked(next);
-    await saveChecklistProgress(props.apartmentId, props.weekly.weekStart, props.target.roommateId, props.target.chore, next);
+    await saveChecklistProgress(props.apartmentId, props.meId, props.weekly, props.weekly.weekStart, props.target.roommateId, props.target.chore, next);
+  }
+
+  async function completeAllTasks() {
+    const next = list.items.map((item) => item.id);
+    setChecked(next);
+    await saveChecklistProgress(props.apartmentId, props.meId, props.weekly, props.weekly.weekStart, props.target.roommateId, props.target.chore, next);
   }
 
   async function finish() {
     try {
-      await markComplete(props.apartmentId, props.weekly, props.target.roommateId);
+      await markComplete(props.apartmentId, props.weekly, props.meId, props.target.roommateId);
       props.onCompleted();
     } catch (err) {
       props.setError(err instanceof Error ? err.message : "Could not mark complete.");
@@ -420,6 +622,9 @@ function ChecklistView(props: {
         <div className="flex justify-between text-sm"><span>{checked.length} of {list.items.length} completed</span></div>
         <div className="progress-track mt-2 h-2 rounded-full"><div className="progress-fill h-2 rounded-full" style={{ width: `${(checked.length / list.items.length) * 100}%` }} /></div>
       </div>
+      <button disabled={complete} className="btn-secondary mt-4 w-full rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-50" onClick={completeAllTasks}>
+        Complete All Tasks
+      </button>
       <div className="mt-4 space-y-2">
         {list.items.map((item) => (
           <label key={item.id} className="control flex gap-3 rounded-xl p-3">

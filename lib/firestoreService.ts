@@ -18,6 +18,7 @@ import { db } from "./firebase";
 import { addDays, startOfWeekMonday, toDateKey } from "./date";
 import { AssignmentMap, Apartment, ChecklistProgress, Roommate, WeeklyAssignment } from "@/types/domain";
 import { validateAssignments } from "./rotation";
+import { canAccessChecklist } from "./rules";
 
 function requireDb() {
   if (!db) throw new Error("Firebase is not configured. Add NEXT_PUBLIC_FIREBASE_* values.");
@@ -227,10 +228,14 @@ export async function saveWeeklyOverride(apartmentId: string, weekStart: string,
 
 export async function getChecklistProgress(
   apartmentId: string,
+  actorRoommateId: string,
+  weekly: WeeklyAssignment,
   weekId: string,
   roommateId: string,
   chore: "kitchen" | "bathroom",
 ): Promise<ChecklistProgress | null> {
+  const accessError = canAccessChecklist(weekly, actorRoommateId, roommateId, chore);
+  if (accessError) throw new Error(accessError);
   const assignmentId = `${weekId}_${roommateId}_${chore}`;
   const snap = await withFirestoreTimeout(
     getDoc(doc(requireDb(), "apartments", apartmentId, "checklistProgress", assignmentId)),
@@ -241,11 +246,15 @@ export async function getChecklistProgress(
 
 export async function saveChecklistProgress(
   apartmentId: string,
+  actorRoommateId: string,
+  weekly: WeeklyAssignment,
   weekId: string,
   roommateId: string,
   chore: "kitchen" | "bathroom",
   checkedItems: string[],
 ) {
+  const accessError = canAccessChecklist(weekly, actorRoommateId, roommateId, chore);
+  if (accessError) throw new Error(accessError);
   const assignmentId = `${weekId}_${roommateId}_${chore}`;
   await withFirestoreTimeout(
     setDoc(doc(requireDb(), "apartments", apartmentId, "checklistProgress", assignmentId), {
@@ -260,7 +269,11 @@ export async function saveChecklistProgress(
   );
 }
 
-export async function markComplete(apartmentId: string, weekly: WeeklyAssignment, roommateId: string) {
+export async function markComplete(apartmentId: string, weekly: WeeklyAssignment, actorRoommateId: string, roommateId: string) {
+  const chore = weekly.assignments[roommateId]?.chore;
+  if (chore === "rest" || !chore) throw new Error("This roommate is not assigned a checklist chore.");
+  const accessError = canAccessChecklist(weekly, actorRoommateId, roommateId, chore);
+  if (accessError) throw new Error(accessError);
   const ref = doc(requireDb(), "apartments", apartmentId, "weeklyAssignments", weekly.weekStart);
   const existing = await getWeeklyAssignment(apartmentId, weekly.weekStart);
   if (!existing) await withFirestoreTimeout(setDoc(ref, weekly), "Creating week completion record");

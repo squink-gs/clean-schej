@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AssignmentMap, Roommate, WeeklyAssignment } from "@/types/domain";
 import { calculatedAssignments, mergeWeeklyRecord } from "./rotation";
-import { canAddActiveRoommate, assertAdmin, completeAssignment, newChecklistProgress } from "./rules";
+import { assertAdmin, canAccessChecklist, canAddActiveRoommate, completeAssignment, newChecklistProgress } from "./rules";
 
 const initial: AssignmentMap = {
   a: "kitchen",
@@ -81,6 +81,13 @@ describe("completion and checklist progress", () => {
 
   it("starts recurring chores with unchecked checklist progress", () => {
     expect(newChecklistProgress("2026-09-14", "a", "kitchen", [], "now").checkedItems).toHaveLength(0);
+  });
+
+  it("allows only the assigned roommate to access a checklist", () => {
+    const weekly = weekRecord(start, initial);
+    expect(canAccessChecklist(weekly, "a", "a", "kitchen")).toBeNull();
+    expect(canAccessChecklist(weekly, "b", "a", "kitchen")).toMatch(/assigned/);
+    expect(canAccessChecklist(weekly, "a", "a", "bathroom")).toMatch(/current assignment/);
   });
 });
 

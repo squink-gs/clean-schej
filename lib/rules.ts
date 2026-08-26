@@ -1,4 +1,4 @@
-import { ChecklistProgress, Roommate, WeeklyAssignment } from "@/types/domain";
+import { ChecklistProgress, Chore, Roommate, WeeklyAssignment } from "@/types/domain";
 
 export function canAddActiveRoommate(roommates: Roommate[], displayName: string): string | null {
   const active = roommates.filter((roommate) => roommate.active);
@@ -26,6 +26,17 @@ export function completeAssignment(weekly: WeeklyAssignment, roommateId: string,
       },
     },
   };
+}
+
+export function canAccessChecklist(
+  weekly: WeeklyAssignment,
+  actorRoommateId: string,
+  targetRoommateId: string,
+  chore: Exclude<Chore, "rest">,
+): string | null {
+  if (actorRoommateId !== targetRoommateId) return "Only the roommate assigned to this chore can access its checklist.";
+  if (weekly.assignments[targetRoommateId]?.chore !== chore) return "This checklist does not match your current assignment.";
+  return null;
 }
 
 export function checklistId(weekId: string, roommateId: string, chore: "kitchen" | "bathroom"): string {
